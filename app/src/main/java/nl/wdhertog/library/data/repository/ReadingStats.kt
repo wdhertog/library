@@ -26,10 +26,17 @@ data class YearStats(
 object ReadingStats {
 
     /** Lopende sessies, langst bezig eerst. */
+    /** Nu aan het lezen: meeste pagina's gelezen eerst, bij gelijke stand het eerst begonnen boek. */
     fun current(sessions: List<ReadingSession>, books: Map<Long, BookListItem>): List<ReadEntry> =
         sessions.filter { it.status == ReadingStatus.READING }
-            .sortedBy { it.startedAt ?: LocalDate.MAX }
             .mapNotNull { session -> books[session.bookId]?.let { ReadEntry(session, it) } }
+            .sortedWith(compareByDescending<ReadEntry> { pagesRead(it) }.thenBy { it.session.startedAt ?: LocalDate.MAX })
+
+    /** Gelezen pagina's: de bladzijde, of het percentage van het aantal pagina's; anders 0. */
+    internal fun pagesRead(entry: ReadEntry): Int =
+        entry.session.progressPage
+            ?: entry.session.progressPercent?.let { percent -> entry.item.book.pages?.let { it * percent / 100 } }
+            ?: 0
 
     /** Jaren met gelezen boeken, plus dit jaar; nieuwste eerst. */
     fun years(sessions: List<ReadingSession>, today: LocalDate = LocalDate.now()): List<Int> =

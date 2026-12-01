@@ -27,6 +27,8 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -246,8 +248,20 @@ private fun GoalCard(stats: YearStats, streaks: ReadingStreaks?, isCurrentYear: 
                 if (parts.isNotEmpty()) {
                     Text(parts.joinToString(" · "), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                streaks?.let { streakLine(it) }?.let {
-                    Text(it, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                streaks?.let { streakLines(it) }.orEmpty().forEach { line ->
+                    Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        line.flame?.let { lit ->
+                            // Oranje zolang de reeks veilig is; grijs als de vrije dag van deze week al op is.
+                            Icon(
+                                Icons.Default.LocalFireDepartment,
+                                contentDescription = if (lit) null else "Vrije dag deze week al gebruikt",
+                                tint = if (lit) Color(0xFFE8711A) else MaterialTheme.colorScheme.outline,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(4.dp))
+                        }
+                        Text(line.text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
         }
@@ -268,33 +282,37 @@ private fun YearOverviewLink(year: Int, onClick: () -> Unit) {
     }
 }
 
+/** Een regel over je leesreeks; [flame]: vuurtje ervoor, aan (true) of grijs (false), of geen (null). */
+internal data class StreakText(val text: String, val flame: Boolean?)
+
 /**
  * Leesstreaks: dagen op rij (één vrije dag per week) en maanden op rij, bijv.
- * "🔥 12 dagen op rij · langste 40" en "7 maanden op rij · langste 11". Telt vandaag of deze maand
- * nog niet mee, dan staat erbij dat je hem nog kunt voortzetten.
+ * "12 dagen op rij · langste 40" en "7 maanden op rij · langste 11". Telt vandaag of deze maand
+ * nog niet mee, dan staat erbij dat je hem nog kunt voortzetten. Is de vrije dag van deze week al
+ * gebruikt, dan wordt het vuurtje grijs: nog een dag overslaan en de reeks stopt.
  */
-internal fun streakLine(streaks: ReadingStreaks): String? {
-    val lines = mutableListOf<String>()
+internal fun streakLines(streaks: ReadingStreaks): List<StreakText> {
+    val lines = mutableListOf<StreakText>()
     val days = streaks.days
     if (days.current >= 2) {
-        var line = "🔥 ${days.current} dagen op rij" + if (days.thisPeriod) "" else ", vandaag nog niet"
+        var line = "${days.current} dagen op rij" + if (days.thisPeriod) "" else ", vandaag nog niet"
+        if (streaks.freeDayUsed) line += " · vrije dag deze week gebruikt"
         if (days.longest > days.current) line += " · langste ${days.longest}"
-        lines += line
+        lines += StreakText(line, flame = !streaks.freeDayUsed)
     }
     val months = streaks.months
     if (months.longest >= 2) {
-        val flame = if (lines.isEmpty()) "🔥 " else ""
         val parts = mutableListOf<String>()
         if (months.current >= 2) {
-            parts += "$flame${months.current} maanden op rij" + if (months.thisPeriod) "" else ", nog open deze maand"
+            parts += "${months.current} maanden op rij" + if (months.thisPeriod) "" else ", nog open deze maand"
             if (months.longest > months.current) parts += "langste ${months.longest}"
         } else {
             parts += "Langste reeks: ${months.longest} maanden op rij"
         }
         if (streaks.weeks.current >= 2) parts += "${streaks.weeks.current} weken"
-        lines += parts.joinToString(" · ")
+        lines += StreakText(parts.joinToString(" · "), flame = if (lines.isEmpty() && months.current >= 2) true else null)
     }
-    return lines.takeIf { it.isNotEmpty() }?.joinToString("\n")
+    return lines
 }
 
 @Composable

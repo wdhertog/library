@@ -16,8 +16,12 @@ import java.time.temporal.TemporalAdjusters
  */
 data class Streak(val current: Int, val longest: Int, val thisPeriod: Boolean)
 
-/** @property days dagen op rij (v2), met één vrije dag per week (ma–zo). */
-data class ReadingStreaks(val months: Streak, val weeks: Streak, val days: Streak = Streak(0, 0, false))
+/**
+ * @property days dagen op rij (v2), met één vrije dag per week (ma–zo).
+ * @property freeDayUsed de vrije dag van deze week is al gebruikt binnen de lopende dagstreak: nog een
+ *   dag overslaan deze week en de reeks stopt.
+ */
+data class ReadingStreaks(val months: Streak, val weeks: Streak, val days: Streak = Streak(0, 0, false), val freeDayUsed: Boolean = false)
 
 /**
  * Leesstreaks v1 (ontwerp §12.6): alleen uit de datum van uitlezen, dus zonder dagelijks bij te houden.
@@ -36,7 +40,26 @@ object Streaks {
             months = streak(dates.map(::monthIndex).toSortedSet(), monthIndex(today)),
             weeks = streak(dates.map(::weekIndex).toSortedSet(), weekIndex(today)),
             days = Streak(currentDays(days, today), dayRuns(days, emptyList()).longest, today in days),
+            freeDayUsed = freeDayUsed(days, today),
         )
+    }
+
+    /**
+     * Of er deze week (vanaf maandag, tot vandaag) al een dag zonder lezen binnen de lopende dagstreak
+     * zit. Vandaag telt niet mee: die kun je nog lezen.
+     */
+    internal fun freeDayUsed(days: Set<LocalDate>, today: LocalDate): Boolean {
+        val current = currentDays(days, today)
+        if (current < 2) return false
+        val end = if (today in days) today else today.minusDays(1)
+        val start = end.minusDays(current - 1L)
+        val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+        var day = maxOf(monday, start)
+        while (day.isBefore(today)) {
+            if (day !in days) return true
+            day = day.plusDays(1)
+        }
+        return false
     }
 
     /**
