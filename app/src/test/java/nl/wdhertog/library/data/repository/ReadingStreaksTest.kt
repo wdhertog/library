@@ -101,4 +101,20 @@ class ReadingStreaksTest {
             Streaks.readingDays(sessions, listOf(LocalDate.of(2026, 1, 5))),
         )
     }
+
+    @Test
+    fun `free day of this week already used`() {
+        // Ma 9 nov 2026 begint de week. Vorige week elke dag gelezen.
+        val base = days("2026-11-02..2026-11-08")
+        // Ma en di gelezen, vandaag (wo) nog niet: vrije dag nog over.
+        assertEquals(false, Streaks.freeDayUsed(base + days("2026-11-09..2026-11-10"), LocalDate.of(2026, 11, 11)))
+        // Di overgeslagen: de vrije dag van deze week is op, ook als je vandaag al las.
+        val skipped = base + days("2026-11-09", "2026-11-11")
+        assertEquals(true, Streaks.freeDayUsed(skipped, LocalDate.of(2026, 11, 11)))
+        assertEquals(true, Streaks.of(emptyList(), LocalDate.of(2026, 11, 12), skipped).freeDayUsed)
+        // Een gemiste zondag hoort bij vorige week: maandag is de vrije dag weer beschikbaar.
+        assertEquals(false, Streaks.freeDayUsed(days("2026-11-02..2026-11-07", "2026-11-09"), LocalDate.of(2026, 11, 10)))
+        // Geen lopende reeks: niets om grijs te maken.
+        assertEquals(false, Streaks.freeDayUsed(days("2026-11-01"), LocalDate.of(2026, 11, 11)))
+    }
 }
