@@ -480,6 +480,10 @@ Geen open vragen meer. ~~Wacht nog op: voorbeeld van het Excel/CSV-bestand met d
 
 Stand 3 november 2026. Fase 1–7 en de meervoudige selectie zijn af; laatste release v1.2.
 
+### Gebouwd in 1.18 (1 december 2026)
+- **Aan het lezen** op gelezen pagina's: verst gevorderde boek bovenaan.
+- **Vuurtje van de dagstreak** grijs als de vrije dag van deze week al gebruikt is.
+
 ### Gebouwd in 1.17 (13 november 2026)
 - **Meer badgetreden**: maanden op rij per half jaar tot tien jaar; boeken gelezen 10, 50, 100, 250 en daarna per 250 tot 2000; talen 2, 3, 5, 7, 10 en daarna per 5.
 - **Boeken in bezit** met namen: Boekenplank (100), Boekenkast (250), Verzamelaar (500), Boekenwurm (750), Bibliothecaris (1000), Antiquaar (1250), Archivaris (1500), Conservator (1750), Alexandrië (2000); daarna per 250.
